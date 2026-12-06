@@ -1,0 +1,7 @@
+{
+  "input_dir": "data",
+  "output_dir": "output",
+  "recursive_input": false,
+  "strict_loading": false,
+  "report_filename": "sales_report.xlsx"
+}
