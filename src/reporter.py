@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.chart import BarChart, LineChart, Reference
+from openpyxl.chart.label import DataLabelList
 from openpyxl.chart.data_source import AxDataSource, StrRef, StrData, StrVal
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
@@ -73,6 +74,7 @@ class ExcelReporter:
         ws._charts = []
         ws.sheet_view.showGridLines = False
         ws.freeze_panes = "A4"
+        ws.auto_filter.ref = None
         for col in range(1, 17):
             ws.column_dimensions[get_column_letter(col)].width = 13
 
@@ -104,7 +106,7 @@ class ExcelReporter:
         cards = [
             ("A4:D4", "A5:D7", "TOTAL REVENUE", summary.get("total_revenue", 0), blue, "#,##0.00"),
             ("E4:H4", "E5:H7", "TOTAL ORDERS", summary.get("total_orders", 0), green, "#,##0"),
-            ("I4:L4", "I5:L7", "UNITS SOLD", summary.get("total_units", 0), blue, "#,##0.##"),
+            ("I4:L4", "I5:L7", "UNITS SOLD", summary.get("total_units", 0), blue, "#,##0"),
             ("M4:P4", "M5:P7", "AVERAGE ORDER VALUE", summary.get("average_order_value", 0), green, "#,##0.00"),
         ]
         for label_range, value_range, label, value, color, number_format in cards:
@@ -132,40 +134,52 @@ class ExcelReporter:
         for r in range(5, 8):
             ws.row_dimensions[r].height = 23
 
+        # Use worksheet headings instead of chart titles to avoid overlapping plot areas.
+        for span, heading in (("A9:H9", "REVENUE BY PRODUCT"),
+                              ("I9:P9", "MONTHLY REVENUE TREND")):
+            ws.merge_cells(span)
+            cell = ws[span.split(":")[0]]
+            cell.value = heading
+            cell.font = Font(name="Aptos", size=11, bold=True, color=navy)
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+        ws.row_dimensions[9].height = 24
+
         # Product chart on dashboard, sourced from the Product Sales worksheet.
         product_ws = wb["Product Sales"]
         if product_ws.max_row >= 2:
             product_chart = BarChart()
             product_chart.type = "bar"
             product_chart.style = 10
-            product_chart.title = "Revenue by Product"
+            product_chart.title = None
             product_chart.x_axis.title = "Revenue"
             product_chart.y_axis.title = "Product"
-            product_chart.height = 8
+            product_chart.height = 7.5
             product_chart.width = 15
             product_chart.legend = None
             product_chart.add_data(Reference(product_ws, min_col=3, min_row=1, max_row=product_ws.max_row), titles_from_data=True)
             ExcelReporter._text_categories(product_chart, product_ws, 1)
             product_chart.varyColors = False
-            ws.add_chart(product_chart, "A9")
+            ExcelReporter._configure_product_chart(product_chart)
+            ws.add_chart(product_chart, "A10")
 
         # Monthly trend chart on dashboard, sourced from the Monthly Sales worksheet.
         monthly_ws = wb["Monthly Sales"]
         if monthly_ws.max_row >= 2:
             monthly_chart = LineChart()
             monthly_chart.style = 13
-            monthly_chart.title = "Monthly Revenue Trend"
+            monthly_chart.title = None
             monthly_chart.y_axis.title = "Revenue"
             monthly_chart.x_axis.title = "Month"
-            monthly_chart.height = 8
+            monthly_chart.height = 7.5
             monthly_chart.width = 15
             monthly_chart.legend = None
             monthly_chart.add_data(Reference(monthly_ws, min_col=2, min_row=1, max_row=monthly_ws.max_row), titles_from_data=True)
             ExcelReporter._text_categories(monthly_chart, monthly_ws, 1)
-            ws.add_chart(monthly_chart, "I9")
+            ExcelReporter._configure_monthly_chart(monthly_chart)
+            ws.add_chart(monthly_chart, "I10")
 
         # Compact data-quality footer.
-        footer_row = 26
+        footer_row = 27
         ws.merge_cells(start_row=footer_row, start_column=1, end_row=footer_row, end_column=16)
         footer = ws.cell(footer_row, 1)
         footer.value = "DATA QUALITY"
@@ -211,6 +225,53 @@ class ExcelReporter:
         chart.series[0].cat = AxDataSource(strRef=StrRef(f"'{ws.title}'!${letter}$2:${letter}${last}", strCache=cache))
 
     @staticmethod
+    def _configure_product_chart(chart):
+        # Horizontal bar charts use x_axis as the CATEGORY axis in openpyxl,
+        # and y_axis as the VALUE axis (despite the visual orientation).
+        chart.x_axis.axPos = "l"
+        chart.y_axis.axPos = "b"
+        chart.x_axis.tickLblPos = "nextTo"
+        chart.y_axis.tickLblPos = "nextTo"
+        chart.x_axis.delete = False
+        chart.y_axis.delete = False
+        chart.x_axis.title = None
+        chart.y_axis.title = None
+        chart.gapWidth = 75
+        chart.legend = None
+        chart.dLbls = DataLabelList()
+        chart.dLbls.showVal = True
+        chart.dLbls.showSerName = False
+        chart.dLbls.showCatName = False
+        chart.dLbls.showLegendKey = False
+        chart.dLbls.showPercent = False
+        chart.dLbls.showLeaderLines = False
+        chart.dLbls.numFmt = "#,##0"
+        chart.dLbls.dLblPos = "outEnd"
+
+    @staticmethod
+    def _configure_monthly_chart(chart):
+        chart.x_axis.axPos = "b"
+        chart.y_axis.axPos = "l"
+        chart.x_axis.tickLblPos = "nextTo"
+        chart.x_axis.delete = False
+        chart.y_axis.delete = False
+        chart.x_axis.title = None
+        chart.y_axis.title = None
+        chart.legend = None
+        chart.series[0].marker.symbol = "circle"
+        chart.series[0].marker.size = 7
+        chart.series[0].smooth = False
+        chart.dLbls = DataLabelList()
+        chart.dLbls.showVal = True
+        chart.dLbls.showSerName = False
+        chart.dLbls.showCatName = False
+        chart.dLbls.showLegendKey = False
+        chart.dLbls.showPercent = False
+        chart.dLbls.showLeaderLines = False
+        chart.dLbls.numFmt = "#,##0"
+        chart.dLbls.dLblPos = "t"
+
+    @staticmethod
     def _add_product_chart(ws):
         if ws.max_row < 2:
             return
@@ -222,7 +283,7 @@ class ExcelReporter:
         chart.add_data(Reference(ws, min_col=3, min_row=1, max_row=ws.max_row), titles_from_data=True)
         ExcelReporter._text_categories(chart, ws, 1)
         chart.x_axis.axPos, chart.y_axis.axPos = "b", "l"
-        chart.x_axis.tickLblPos = "low"
+        chart.x_axis.tickLblPos = "nextTo"
         ws.add_chart(chart, "E2")
 
     @staticmethod
@@ -235,6 +296,5 @@ class ExcelReporter:
         chart.legend = None
         chart.add_data(Reference(ws, min_col=2, min_row=1, max_row=ws.max_row), titles_from_data=True)
         ExcelReporter._text_categories(chart, ws, 1)
-        chart.x_axis.axPos, chart.y_axis.axPos = "b", "l"
-        chart.x_axis.tickLblPos = "low"
+        ExcelReporter._configure_monthly_chart(chart)
         ws.add_chart(chart, "F2")
