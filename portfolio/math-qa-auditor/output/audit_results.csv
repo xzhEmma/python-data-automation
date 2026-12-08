@@ -1,0 +1,11 @@
+id,expression,expected,status,details
+001,sin(x)**2 + cos(x)**2,1,equivalent,Symbolically verified
+002,(x+1)**2,x**2 + 2*x + 1,equivalent,Symbolically verified
+003,x**2,x,mismatch,Counterexample: x=-2
+004,exp(0),1,equivalent,Symbolically verified
+005,sqrt(x**2),x,mismatch,Counterexample: x=-2
+006,log(E),1,equivalent,Symbolically verified
+007,x + y,y + x,equivalent,Symbolically verified
+008,sin(x),cos(x),mismatch,Counterexample: x=-2
+009,unknown(x),x,invalid,Unsupported function call
+010,1/(x-1),1/(x-1),equivalent,Symbolically verified

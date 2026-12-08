@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Math QA Audit Report</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:system-ui,sans-serif;max-width:1100px;margin:48px auto;padding:0 20px;color:#172235;background:#f6f8fc}
+h1{font-size:2.2rem;margin-bottom:6px}p{color:#536176}.stats{display:flex;gap:12px;flex-wrap:wrap;margin:30px 0}.stat{background:white;border:1px solid #e0e5ee;border-radius:12px;padding:18px 25px;min-width:120px;display:flex;flex-direction:column}.stat strong{font-size:2rem}.stat span{color:#637084}table{width:100%;border-collapse:collapse;background:white}th,td{padding:13px;text-align:left;border-bottom:1px solid #e8edf3;vertical-align:top;overflow-wrap:anywhere}th{background:#edf2f9}.tablewrap{overflow-x:auto;border-radius:12px;border:1px solid #e0e5ee}</style></head>
+<body><h1>Mathematical QA Audit</h1><p>Symbolic checks with conservative numerical counterexamples. Inconclusive does not mean correct.</p>
+<section class="stats"><div class="stat"><strong>6</strong><span>Equivalent</span></div><div class="stat"><strong>3</strong><span>Mismatch</span></div><div class="stat"><strong>0</strong><span>Inconclusive</span></div><div class="stat"><strong>1</strong><span>Invalid</span></div><div class="stat"><strong>10</strong><span>Total</span></div></section><div class="tablewrap"><table><thead><tr><th>Id</th><th>Expression</th><th>Expected</th><th>Status</th><th>Details</th></tr></thead>
+<tbody><tr><td>001</td><td>sin(x)**2 + cos(x)**2</td><td>1</td><td>equivalent</td><td>Symbolically verified</td></tr>
+<tr><td>002</td><td>(x+1)**2</td><td>x**2 + 2*x + 1</td><td>equivalent</td><td>Symbolically verified</td></tr>
+<tr><td>003</td><td>x**2</td><td>x</td><td>mismatch</td><td>Counterexample: x=-2</td></tr>
+<tr><td>004</td><td>exp(0)</td><td>1</td><td>equivalent</td><td>Symbolically verified</td></tr>
+<tr><td>005</td><td>sqrt(x**2)</td><td>x</td><td>mismatch</td><td>Counterexample: x=-2</td></tr>
+<tr><td>006</td><td>log(E)</td><td>1</td><td>equivalent</td><td>Symbolically verified</td></tr>
+<tr><td>007</td><td>x + y</td><td>y + x</td><td>equivalent</td><td>Symbolically verified</td></tr>
+<tr><td>008</td><td>sin(x)</td><td>cos(x)</td><td>mismatch</td><td>Counterexample: x=-2</td></tr>
+<tr><td>009</td><td>unknown(x)</td><td>x</td><td>invalid</td><td>Unsupported function call</td></tr>
+<tr><td>010</td><td>1/(x-1)</td><td>1/(x-1)</td><td>equivalent</td><td>Symbolically verified</td></tr></tbody></table></div></body></html>
